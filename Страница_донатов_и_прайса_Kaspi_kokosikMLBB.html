@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>kokosikMLBB — Донаты и прайс Kaspi</title>
+  <!-- Подключение Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Подключение шрифта Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    /* Основные стили шрифта и фона */
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #071318;
+      color: #ffffff;
+      margin: 0;
+      padding: 0;
+      overflow-x: hidden;
+    }
+
+    /* Атмосферный фон в стиле зимнего ущелья с синим лучом света */
+    .winter-bg {
+      background:
+        radial-gradient(ellipse 35% 45% at 50% 82%, rgba(56, 189, 248, 0.32) 0%, rgba(14, 116, 144, 0.12) 45%, transparent 75%),
+        radial-gradient(circle at 50% 25%, rgba(20, 62, 74, 0.65) 0%, rgba(7, 19, 24, 0.96) 75%),
+        linear-gradient(180deg, #0b2229 0%, #091b22 50%, #050e12 100%);
+    }
+
+    /* Стилизация полупрозрачных карточек в стиле скриншота */
+    .glass-card {
+      background: rgba(18, 46, 54, 0.62);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(148, 210, 224, 0.14);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+      transition: transform 0.2s ease, background-color 0.2s ease, border-color 0.2s ease;
+    }
+
+    .glass-card:hover {
+      background: rgba(24, 59, 69, 0.76);
+      border-color: rgba(125, 211, 252, 0.32);
+    }
+
+    .glass-card:active {
+      transform: scale(0.985);
+    }
+
+    /* Анимация появления уведомления */
+    @keyframes popIn {
+      0% { opacity: 0; transform: translate(-50%, 14px) scale(0.95); }
+      100% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+    }
+
+    .toast-visible {
+      animation: popIn 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+  </style>
+</head>
+<body class="winter-bg min-h-screen relative flex flex-col items-center justify-between selection:bg-sky-500/30">
+
+  <!-- Декоративные силуэты скал по бокам для глубины сцены -->
+  <div class="pointer-events-none fixed inset-0 z-0 overflow-hidden" aria-hidden="true">
+    <svg class="absolute bottom-0 left-0 w-full h-[55vh] opacity-45" viewBox="0 0 1440 600" preserveAspectRatio="none">
+      <defs>
+        <linearGradient id="cliffLeft" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#112e37" />
+          <stop offset="100%" stop-color="#040b0e" />
+        </linearGradient>
+        <linearGradient id="cliffRight" x1="1" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#13333d" />
+          <stop offset="100%" stop-color="#040b0e" />
+        </linearGradient>
+      </defs>
+      <!-- Левая скала -->
+      <polygon points="0,40 310,160 470,440 610,560 0,600" fill="url(#cliffLeft)" />
+      <!-- Правая скала -->
+      <polygon points="1440,20 1120,170 950,450 830,560 1440,600" fill="url(#cliffRight)" />
+      <!-- Снежное дно ущелья -->
+      <path d="M0,565 Q480,520 720,545 T1440,560 L1440,600 L0,600 Z" fill="#07151b" />
+    </svg>
+    <!-- Мягкий луч света снизу по центру -->
+    <div class="absolute bottom-10 left-1/2 -translate-x-1/2 w-40 h-72 bg-sky-400/20 blur-3xl rounded-full"></div>
+  </div>
+
+  <!-- Холст для анимации падающего снега -->
+  <canvas id="snowCanvas" class="pointer-events-none fixed inset-0 z-10 w-full h-full"></canvas>
+
+  <!-- Кнопка быстрой настройки данных (в правом верхнем углу) -->
+  <header class="relative z-20 w-full max-w-md flex justify-end px-4 pt-4">
+    <button
+      id="openSettingsBtn"
+      type="button"
+      class="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium text-slate-300/80 hover:text-white bg-white/5 hover:bg-white/10 border border-white/10 transition"
+      title="Изменить ник, номер карты Kaspi и фото"
+    >
+      <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+        <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+      </svg>
+      <span>Настроить</span>
+    </button>
+  </header>
+
+  <!-- Основной контент страницы (по центру, адаптивно для смартфонов) -->
+  <main class="relative z-20 w-full max-w-md px-5 py-6 flex flex-col items-center text-center my-auto">
+
+    <!-- Круглый аватар -->
+    <div class="relative mb-3.5 group">
+      <div class="w-24 h-24 sm:w-28 sm:h-28 rounded-full p-1 bg-gradient-to-b from-sky-300/60 to-teal-700/40 shadow-[0_0_25px_rgba(56,189,248,0.28)]">
+        <img
+          id="avatarDisplay"
+          src="https://placehold.co/240x240/0f2933/e0f2fe?text=K"
+          onerror="this.src='https://placehold.co/240x240/0f2933/e0f2fe?text=K'"
+          alt="Аватар kokosikMLBB"
+          class="w-full h-full object-cover rounded-full bg-slate-900"
+        />
+      </div>
+    </div>
+
+    <!-- Никнейм -->
+    <h1 id="nicknameDisplay" class="text-xl sm:text-2xl font-extrabold tracking-tight text-white drop-shadow">
+      kokosikMLBB
+    </h1>
+
+    <!-- Подзаголовок над картой -->
+    <p class="mt-3 text-base sm:text-lg font-medium text-slate-200/95">
+      скопируй номер карты
+    </p>
+
+    <!-- Блок с номером карты Kaspi и кнопкой копирования в одно нажатие -->
+    <div
+      id="copyCardArea"
+      role="button"
+      tabindex="0"
+      aria-label="Нажмите, чтобы скопировать номер карты Kaspi"
+      class="mt-4 w-full glass-card rounded-2xl p-4 sm:p-5 cursor-pointer select-none group"
+    >
+      <div class="flex items-center justify-center gap-2 mb-1.5">
+        <!-- Иконка Kaspi -->
+        <span class="inline-flex items-center justify-center w-5 h-5 rounded-md bg-[#f14635] text-white font-bold text-xs shadow-sm">
+          K
+        </span>
+        <span class="text-xs sm:text-sm font-semibold uppercase tracking-wider text-slate-300">
+          Kaspi Bank
+        </span>
+      </div>
+
+      <!-- Сам номер карты -->
+      <div
+        id="cardNumberDisplay"
+        class="text-xl sm:text-2xl font-bold tracking-wider text-white tabular-nums py-1"
+      >
+        4400 4303 9219 3071
+      </div>
+
+      <!-- Кнопка копирования -->
+      <div class="mt-3 flex justify-center">
+        <button
+          id="copyBtn"
+          type="button"
+          class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#f14635] hover:bg-[#ff5645] active:bg-[#d93829] text-white text-sm font-semibold shadow-lg shadow-red-950/40 transition"
+        >
+          <svg id="copyIcon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+          </svg>
+          <span id="copyBtnText">Скопировать номер</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Разделитель / Заголовок прайса -->
+    <div class="w-full mt-7 mb-2.5 flex items-center gap-3">
+      <div class="h-px flex-1 bg-white/15"></div>
+      <span class="text-xs font-bold uppercase tracking-widest text-sky-200/80">
+        Прайс
+      </span>
+      <div class="h-px flex-1 bg-white/15"></div>
+    </div>
+
+    <!-- Заметное предупреждение перед заказом -->
+    <div class="w-full mb-3.5 px-3.5 py-2.5 rounded-xl bg-amber-500/15 border border-amber-400/35 text-amber-200 text-xs sm:text-sm font-medium flex items-center justify-center gap-2 shadow-sm">
+      <svg class="w-4 h-4 shrink-0 text-amber-300" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" />
+      </svg>
+      <span>перед заказом спросить есть ли у меня тут персонаж</span>
+    </div>
+
+    <!-- Карточки прайса (в стиле кнопок со скриншота) -->
+    <div class="w-full flex flex-col gap-3.5">
+
+      <!-- Позиция 1: Обычка 500 тг -->
+      <button
+        type="button"
+        data-price-item="Заказать персонажа в обычку — 500 тг"
+        class="price-card w-full glass-card rounded-2xl px-5 py-4 text-center cursor-pointer flex flex-col items-center justify-center"
+      >
+        <span class="text-sm sm:text-base font-extrabold uppercase tracking-wide text-white leading-snug">
+          ЗАКАЗАТЬ ПЕРСОНАЖА В ОБЫЧКУ
+        </span>
+        <span id="priceRegularDisplay" class="mt-1 text-base sm:text-lg font-bold text-sky-300">
+          500 тг
+        </span>
+      </button>
+
+      <!-- Позиция 2: Рейт 1000 тг -->
+      <button
+        type="button"
+        data-price-item="Заказать персонажа в рейт — 1000 тг"
+        class="price-card w-full glass-card rounded-2xl px-5 py-4 text-center cursor-pointer flex flex-col items-center justify-center"
+      >
+        <span class="text-sm sm:text-base font-extrabold uppercase tracking-wide text-white leading-snug">
+          ЗАКАЗАТЬ ПЕРСОНАЖА В РЕЙТ
+        </span>
+        <span id="priceRankedDisplay" class="mt-1 text-base sm:text-lg font-bold text-amber-300">
+          1000 тг
+        </span>
+      </button>
+
+    </div>
+
+    <!-- Подсказка для зрителей -->
+    <p class="mt-5 text-xs text-slate-300/70 max-w-xs leading-relaxed">
+      Нажми на номер карты или любую карточку прайса, чтобы скопировать реквизиты Kaspi
+    </p>
+
+  </main>
+
+  <!-- Нижний отступ -->
+  <footer class="relative z-20 pb-5 text-center text-[11px] text-slate-400/50">
+    Kaspi Донат • Прямой перевод
+  </footer>
+
+  <!-- Всплывающее уведомление (Toast) вместо alert() -->
+  <div
+    id="toast"
+    role="status"
+    aria-live="polite"
+    class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-50 w-[90%] max-w-sm px-4 py-3 rounded-2xl bg-emerald-600/95 backdrop-blur-md text-white text-sm font-semibold text-center shadow-2xl border border-emerald-300/30"
+  >
+    Номер карты скопирован!
+  </div>
+
+  <!-- Модальное окно настроек (чтобы пользователь легко вписал свой Kaspi, ник и фото) -->
+  <div
+    id="settingsModal"
+    class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm"
+  >
+    <div class="w-full max-w-md rounded-3xl bg-[#0d232b] border border-white/15 p-5 sm:p-6 shadow-2xl text-left">
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="text-lg font-bold text-white">Настройка страницы</h2>
+        <button
+          id="closeSettingsBtn"
+          type="button"
+          class="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-white/10 transition"
+          aria-label="Закрыть настройки"
+        >
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <form id="settingsForm" class="space-y-4">
+        <!-- Поле: Никнейм -->
+        <div>
+          <label for="inputNickname" class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
+            Твой никнейм
+          </label>
+          <input
+            id="inputNickname"
+            type="text"
+            placeholder="Например: kokosikMLBB"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-black/35 border border-white/15 text-white text-sm focus:outline-none focus:border-sky-400"
+          />
+        </div>
+
+        <!-- Поле: Номер карты Kaspi -->
+        <div>
+          <label for="inputCard" class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
+            Номер карты Kaspi (16 цифр)
+          </label>
+          <input
+            id="inputCard"
+            type="text"
+            inputmode="numeric"
+            maxlength="19"
+            placeholder="4400 4303 9219 3071"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-black/35 border border-white/15 text-white text-sm tabular-nums focus:outline-none focus:border-sky-400"
+          />
+        </div>
+
+        <!-- Поле: Загрузка аватарки -->
+        <div>
+          <label for="inputAvatarFile" class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
+            Аватарка (выбрать фото с устройства)
+          </label>
+          <input
+            id="inputAvatarFile"
+            type="file"
+            accept="image/*"
+            class="w-full text-xs text-slate-300 file:mr-3 file:py-2 file:px-3.5 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-sky-500/20 file:text-sky-300 hover:file:bg-sky-500/30 cursor-pointer"
+          />
+        </div>
+
+        <!-- Поля цен -->
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="inputPriceRegular" class="block text-xs font-semibold text-slate-300 mb-1">
+              Цена в обычку
+            </label>
+            <input
+              id="inputPriceRegular"
+              type="text"
+              placeholder="500 тг"
+              class="w-full px-3 py-2 rounded-xl bg-black/35 border border-white/15 text-white text-sm focus:outline-none focus:border-sky-400"
+            />
+          </div>
+          <div>
+            <label for="inputPriceRanked" class="block text-xs font-semibold text-slate-300 mb-1">
+              Цена в рейт
+            </label>
+            <input
+              id="inputPriceRanked"
+              type="text"
+              placeholder="1000 тг"
+              class="w-full px-3 py-2 rounded-xl bg-black/35 border border-white/15 text-white text-sm focus:outline-none focus:border-sky-400"
+            />
+          </div>
+        </div>
+
+        <!-- Кнопки сохранения -->
+        <div class="pt-2 flex items-center gap-3">
+          <button
+            type="submit"
+            class="flex-1 py-2.5 px-4 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-sm transition"
+          >
+            Сохранить
+          </button>
+          <button
+            id="resetSettingsBtn"
+            type="button"
+            class="py-2.5 px-3.5 rounded-xl bg-white/10 hover:bg-white/15 text-slate-300 text-xs font-semibold transition"
+          >
+            Сбросить
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    // Значения по умолчанию для всех посетителей
+    const DEFAULT_DATA = {
+      nickname: 'kokosikMLBB',
+      cardNumber: '4400 4303 9219 3071',
+      avatarUrl: 'https://placehold.co/240x240/0f2933/e0f2fe?text=K',
+      priceRegular: '500 тг',
+      priceRanked: '1000 тг'
+    };
+
+    const STORAGE_KEY = 'kaspi_streamer_kokosikMLBB_v1';
+    let currentData = { ...DEFAULT_DATA };
+    let toastTimeout = null;
+
+    // Элементы интерфейса
+    const nicknameDisplay = document.getElementById('nicknameDisplay');
+    const cardNumberDisplay = document.getElementById('cardNumberDisplay');
+    const avatarDisplay = document.getElementById('avatarDisplay');
+    const priceRegularDisplay = document.getElementById('priceRegularDisplay');
+    const priceRankedDisplay = document.getElementById('priceRankedDisplay');
+    const copyCardArea = document.getElementById('copyCardArea');
+    const copyBtn = document.getElementById('copyBtn');
+    const copyBtnText = document.getElementById('copyBtnText');
+    const toast = document.getElementById('toast');
+
+    // Элементы модального окна настроек
+    const settingsModal = document.getElementById('settingsModal');
+    const openSettingsBtn = document.getElementById('openSettingsBtn');
+    const closeSettingsBtn = document.getElementById('closeSettingsBtn');
+    const resetSettingsBtn = document.getElementById('resetSettingsBtn');
+    const settingsForm = document.getElementById('settingsForm');
+    const inputNickname = document.getElementById('inputNickname');
+    const inputCard = document.getElementById('inputCard');
+    const inputAvatarFile = document.getElementById('inputAvatarFile');
+    const inputPriceRegular = document.getElementById('inputPriceRegular');
+    const inputPriceRanked = document.getElementById('inputPriceRanked');
+
+    // Форматирование номера карты по 4 цифры
+    function formatCardNumber(value) {
+      const digits = value.replace(/\D/g, '').slice(0, 16);
+      return digits.replace(/(\d{4})(?=\d)/g, '$1 ');
+    }
+
+    // Загрузка сохранённых настроек из localStorage
+    function loadSettings() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          currentData = { ...DEFAULT_DATA, ...JSON.parse(saved) };
+        }
+      } catch (e) {
+        console.warn('Не удалось прочитать localStorage:', e);
+      }
+      renderPage();
+    }
+
+    // Отображение актуальных данных на странице
+    function renderPage() {
+      nicknameDisplay.textContent = currentData.nickname || DEFAULT_DATA.nickname;
+      cardNumberDisplay.textContent = formatCardNumber(currentData.cardNumber) || DEFAULT_DATA.cardNumber;
+      avatarDisplay.src = currentData.avatarUrl || DEFAULT_DATA.avatarUrl;
+      priceRegularDisplay.textContent = currentData.priceRegular || DEFAULT_DATA.priceRegular;
+      priceRankedDisplay.textContent = currentData.priceRanked || DEFAULT_DATA.priceRanked;
+    }
+
+    // Показ всплывающего уведомления
+    function showToast(message) {
+      toast.textContent = message;
+      toast.classList.remove('hidden', 'toast-visible');
+      void toast.offsetWidth; // перезапуск CSS-анимации
+      toast.classList.add('toast-visible');
+
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        toast.classList.add('hidden');
+      }, 2600);
+    }
+
+    // Универсальное копирование номера карты (без пробелов)
+    function copyKaspiCard(customMessage) {
+      const cleanNumber = (currentData.cardNumber || '').replace(/\s+/g, '');
+
+      // Используем надёжный метод через временное поле ввода + execCommand('copy')
+      const tempInput = document.createElement('input');
+      tempInput.value = cleanNumber;
+      tempInput.style.position = 'fixed';
+      tempInput.style.opacity = '0';
+      document.body.appendChild(tempInput);
+      tempInput.select();
+      tempInput.setSelectionRange(0, 99999);
+
+      let copied = false;
+      try {
+        copied = document.execCommand('copy');
+      } catch (err) {
+        copied = false;
+      }
+      document.body.removeChild(tempInput);
+
+      // Запасной вызов Clipboard API при необходимости
+      if (!copied && navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(cleanNumber).catch(() => {});
+      }
+
+      // Визуальный отклик на кнопке
+      copyBtnText.textContent = 'Скопировано ✓';
+      copyBtn.classList.remove('bg-[#f14635]', 'hover:bg-[#ff5645]');
+      copyBtn.classList.add('bg-emerald-600');
+
+      showToast(customMessage || 'Номер карты скопирован!');
+
+      setTimeout(() => {
+        copyBtnText.textContent = 'Скопировать номер';
+        copyBtn.classList.add('bg-[#f14635]', 'hover:bg-[#ff5645]');
+        copyBtn.classList.remove('bg-emerald-600');
+      }, 1800);
+    }
+
+    // Обработчики клика на блок карты и кнопку
+    copyCardArea.addEventListener('click', () => copyKaspiCard('Номер карты скопирован!'));
+    copyCardArea.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        copyKaspiCard('Номер карты скопирован!');
+      }
+    });
+
+    // Клик по карточкам прайса также копирует номер карты и подсказывает сумму
+    document.querySelectorAll('.price-card').forEach((card) => {
+      card.addEventListener('click', () => {
+        const item = card.getAttribute('data-price-item');
+        copyKaspiCard(`Номер карты скопирован! (${item})`);
+      });
+    });
+
+    // Открытие и закрытие модального окна настроек
+    openSettingsBtn.addEventListener('click', () => {
+      inputNickname.value = currentData.nickname;
+      inputCard.value = formatCardNumber(currentData.cardNumber);
+      inputPriceRegular.value = currentData.priceRegular;
+      inputPriceRanked.value = currentData.priceRanked;
+      settingsModal.classList.remove('hidden');
+    });
+
+    closeSettingsBtn.addEventListener('click', () => {
+      settingsModal.classList.add('hidden');
+    });
+
+    settingsModal.addEventListener('click', (e) => {
+      if (e.target === settingsModal) {
+        settingsModal.classList.add('hidden');
+      }
+    });
+
+    // Автоформатирование номера карты при вводе в настройках
+    inputCard.addEventListener('input', (e) => {
+      e.target.value = formatCardNumber(e.target.value);
+    });
+
+    // Загрузка локального файла аватарки (через ObjectURL в текущей сессии)
+    let pendingAvatarUrl = null;
+    inputAvatarFile.addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (file) {
+        pendingAvatarUrl = URL.createObjectURL(file);
+      }
+    });
+
+    // Сохранение настроек
+    settingsForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      currentData.nickname = inputNickname.value.trim() || DEFAULT_DATA.nickname;
+      currentData.cardNumber = formatCardNumber(inputCard.value) || DEFAULT_DATA.cardNumber;
+      currentData.priceRegular = inputPriceRegular.value.trim() || DEFAULT_DATA.priceRegular;
+      currentData.priceRanked = inputPriceRanked.value.trim() || DEFAULT_DATA.priceRanked;
+
+      if (pendingAvatarUrl) {
+        currentData.avatarUrl = pendingAvatarUrl;
+      }
+
+      try {
+        // Сохраняем текстовые данные в localStorage
+        const toSave = {
+          nickname: currentData.nickname,
+          cardNumber: currentData.cardNumber,
+          priceRegular: currentData.priceRegular,
+          priceRanked: currentData.priceRanked
+        };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(toSave));
+      } catch (err) {
+        console.warn('Ошибка сохранения:', err);
+      }
+
+      renderPage();
+      settingsModal.classList.add('hidden');
+      showToast('Настройки сохранены!');
+    });
+
+    // Сброс настроек
+    resetSettingsBtn.addEventListener('click', () => {
+      localStorage.removeItem(STORAGE_KEY);
+      pendingAvatarUrl = null;
+      currentData = { ...DEFAULT_DATA };
+      renderPage();
+      settingsModal.classList.add('hidden');
+      showToast('Настройки сброшены');
+    });
+
+    // Анимация падающего снега на Canvas
+    function initSnowAnimation() {
+      const canvas = document.getElementById('snowCanvas');
+      const ctx = canvas.getContext('2d');
+      let width = (canvas.width = window.innerWidth);
+      let height = (canvas.height = window.innerHeight);
+
+      const flakeCount = Math.min(95, Math.floor((width * height) / 11000));
+      const flakes = [];
+
+      for (let i = 0; i < flakeCount; i++) {
+        flakes.push({
+          x: Math.random() * width,
+          y: Math.random() * height,
+          r: Math.random() * 2.4 + 0.8,
+          speedY: Math.random() * 0.85 + 0.35,
+          speedX: (Math.random() - 0.5) * 0.45,
+          alpha: Math.random() * 0.55 + 0.2
+        });
+      }
+
+      window.addEventListener('resize', () => {
+        width = canvas.width = window.innerWidth;
+        height = canvas.height = window.innerHeight;
+      });
+
+      function animate() {
+        ctx.clearRect(0, 0, width, height);
+
+        for (let i = 0; i < flakes.length; i++) {
+          const f = flakes[i];
+          ctx.beginPath();
+          ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(224, 242, 254, ${f.alpha})`;
+          ctx.fill();
+
+          f.y += f.speedY;
+          f.x += f.speedX;
+
+          if (f.y > height) {
+            f.y = -5;
+            f.x = Math.random() * width;
+          }
+          if (f.x > width) f.x = 0;
+          if (f.x < 0) f.x = width;
+        }
+
+        requestAnimationFrame(animate);
+      }
+
+      animate();
+    }
+
+    // Инициализация при загрузке окна
+    window.onload = function () {
+      loadSettings();
+      initSnowAnimation();
+    };
+  </script>
+</body>
+</html>
